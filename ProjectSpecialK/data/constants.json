@@ -1,4 +1,29 @@
 {
-	"fruitstack": 30,
-	"irontoolwear": 40
+	//Max stacks
+	"regularstack": 10, //collectibles and fruit
+	"craftstack": 30, //crafting materials
+	"cookstack": 50, //cooking ingredients
+	"bigstack": 99,
+	
+	//Wear and Tear
+	"worntoolwear": 3, //Worn
+	"flimsytoolwear": 40, //Flimsy
+	"stonetoolwear": 100, //Stone
+	"irontoolwear": 100, //Common/iron
+	"goldtoolwear": 200, //Gold
+	
+	//Special NPCs
+	"npc:isabelle": "psk:sza", //Chocobelle
+	"npc:brewster": "psk:pge", //Myst, Sandra, or North
+	"npc:blanca": "psk:mka", //Blanca
+	"npc:tomnook": "psk:rco", //Charles
+	"npc:blathers": "psk:owl", //Terry or Jakob
+	"npc:redd": "psk:fox", //Solomon
+	"npc:luna": "psk:tap", //Callisto or Skorvold
+	"npc:totakeke": "psk:ttk", //Elexa or Peng
+	"npc:rover": "psk:xct", //Kawa
+	"npc:timmy": "psk:rcm", //Mr. Bobo
+	"npc:able": "psk:hgh", //Mr. Bobbin
+	"npc:sable": "psk:hgs", //Mrs. Bobbin
+	"npc:label": "psk:hgc", //Lania or Thimb
 }

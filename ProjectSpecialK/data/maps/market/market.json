@@ -1,0 +1,31 @@
+{
+	"models": [
+		{
+			"source": "market.fbx",
+			"position": [ 0, 0, 0 ],
+			"height": "market_ht.png"
+		}
+	],
+	"music": "market2",
+	"interacts": [
+		{
+			"type": "npc",
+			"id": "psk:rcm",
+			"position": "rcm", //use an Empty named "rcm" in the model to place them.
+			//else it'd be [x, y, z].
+			"script": "maps/market/shopkeeper.lua"
+		},
+		{
+			"type": "furniture",
+			"id": "psk:atm",
+			"position": "atm"
+			//no script, the ATM object itself provides.
+		},
+		{
+			"type": "exit",
+			"position": "exit",
+			"targetMap": "currentIsland",
+			"targetExit": "market"
+		}
+	]
+}

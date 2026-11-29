@@ -25,8 +25,8 @@ class Person
 {
 protected:
 	ModelP _model;
-	std::array<ModelP, 10> _clothesModels;
-	std::array<InventoryItemP, 10> _clothesItems;
+	std::array<ModelP, NumClothesSlots> _clothesModels;
+	std::array<InventoryItemP, NumClothesSlots> _clothesItems;
 	std::array<TexArrayP, 24> Textures;
 	std::array<TexArrayP, 32> ClothingTextures;
 

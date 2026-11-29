@@ -1,0 +1,126 @@
+/*
+--- IN GENERAL ---
+day, weekday, week, month are [north, south] pairs.
+time, npctime are [start, end] pairs.
+
+if time is missing, assume [5,5].
+if npctime is missing, assume it equals time.
+
+daylen: number of extra days events lasts.
+dayadvance: opposite
+
+--- EVENTS WITH SILLY DATES like Carnival ---
+days, months: precalculated dates for the event, from 2000 to 2060.
+
+--- EVENTS ALWAYS ON A SPECIFIC DATE like Valentines --
+day: day of the month -- 1-31: this day.
+month: falls on a specific month -- 1-12: jan-dec.
+
+--- EVENTS THAT FALL ON THE XTH OF THE YTH like Fishing Compettiion --
+weekday: should fall on a specific day of the week -- 1-7: mon-sun.
+week: should fall on a specific week of the month -- 1-4: this week.
+
+*/
+{
+	"KawaBirthday": {
+		"type": "fixed",
+		"day": [ 26, 26 ],
+		"month": [ 6, 6 ]
+	},
+	"LettieBirthday": {
+		"type": "fixed",
+		"day": [ 25, 25 ],
+		"month": [ 9, 9 ]
+	},
+	"BiVisibilityDay": {
+		"type": "fixed",
+		"day": [ 23, 23 ],
+		"month": [ 9, 9 ]
+	},
+	"SaintNicksDay": {
+		"type": "fixed",
+		"day": [ 5, 5 ],
+		"month": [ 12, 12 ]
+	},
+
+	"Valentine": {
+		"type": "fixed",
+		"day": [ 14, 14 ],
+		"month": [ 2, 2 ],
+		"dayLen": 1
+	},
+
+	"Carnival": {
+		"type": "fancy",
+		"days": [
+			12, 3, 16, 8, 28, 12, 4, 24, 9, 28,
+			20, 5, 25, 16, 8, 21, 13, 4, 17, 9,
+			29, 20, 5, 25, 17, 1, 21, 13, 4, 17,
+			9, 1, 14, 5, 25, 10, 1
+		],
+		"months": [
+			2, 3, 2, 2, 2, 2, 3, 2, 2, 2,
+			2, 2, 2, 2, 3, 2, 2, 3, 2, 2,
+			2, 2, 2, 2, 2, 3, 2, 2, 3, 2,
+			2, 3, 2, 3, 2, 2, 3
+		],
+		"weather": 1
+	},
+
+	"XmasEve": {
+		"type": "fixed",
+		"dayAdvance": 23,
+		"day": [ 24, 24 ],
+		"month": [ 12, 12 ]
+	},
+	"XmasAfter": {
+		"type": "fixed",
+		"dayLen": 1,
+		"day": [ 25, 25 ],
+		"month": [ 12, 12 ],
+	},
+
+	"NewYear": {
+		"type": "fixed",
+		"day": [ 1, 1 ],
+		"month": [ 1, 1 ]
+	},
+	
+	"FishingConventionSpring": {
+		"type": "weekday",
+		"time": [ 9, 18 ],
+		"npcTime": [ 5, 20 ],
+		"weekDay": [ 6, 6 ],
+		"week": [ 2, 2 ],
+		"month": [ 4, 10 ],
+		"weather": 1
+	},
+	"FishingConventionSummer": {
+		"type": "weekday",
+		"time": [ 9, 18 ],
+		"npcTime": [ 5, 20 ],
+		"weekDay": [ 6, 6 ],
+		"week": [ 2, 2 ],
+		"month": [ 7, 1 ],
+		"weather": 1
+	},
+	"FishingConventionAutumn": {
+		"type": "weekday",
+		"time": [ 9, 18 ],
+		"npcTime": [ 5, 20 ],
+		"weekDay": [ 6, 6 ],
+		"week": [ 2, 2 ],
+		"month": [ 10, 4 ],
+		"weather": 1
+	},
+	"FishingConventionWinter": {
+		"type": "weekday",
+		"time": [ 9, 18 ],
+		"npcTime": [ 5, 20 ],
+		"weekDay": [ 6, 6 ],
+		"week": [ 2, 2 ],
+		"month": [ 1, 7 ],
+		"weather": 1
+	}
+
+}
