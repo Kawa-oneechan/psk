@@ -47,14 +47,7 @@ using VillagerP = std::shared_ptr<Villager>;
 class VillagerMemory
 {
 public:
-	std::string _customCatchphrase;
-	std::string _customNickname;
 
-	unsigned char _flags[255]{ 0 };
-	unsigned char _memories[255]{ 0 };
-
-	std::vector<InventoryItemP> Items;
-	std::vector<InventoryItemP> Clothing;
 };
 
 using VillagerMemoryP = std::shared_ptr<VillagerMemory>;
@@ -80,11 +73,17 @@ private:
 	static const int _maxFurnitureItems = 8 * 4;
 	static const int _maxClothes = 8 * 3;
 	
-	VillagerMemoryP memory;
-
 	void DeleteAllThings();
 
 	using Villager::Instantiate;
+
+	//Memory stuff
+	std::string _customCatchphrase;
+	std::string _customNickname;
+	unsigned char _flags[255]{ 0 };
+	unsigned char _memories[255]{ 0 };
+	std::vector<InventoryItemP> _items;
+	std::vector<InventoryItemP> _clothes;
 
 public:
 #ifdef DEBUG
@@ -105,10 +104,9 @@ public:
 
 	Texture* Icon{ nullptr };
 
-	const bool IsManifest() const { return !(!memory); }
-
 	VillagerInstance() = delete;
 	explicit VillagerInstance(const Villager* origin);
+	~VillagerInstance();
 	void LoadModel();
 	ModelP Model();
 	std::string Catchphrase() const;
@@ -119,7 +117,6 @@ public:
 	void Draw(float dt) override;
 	bool Tick(float dt) override;
 
-	void Depart();
 
 	int PickSNPCOutfit(sol::object a);
 

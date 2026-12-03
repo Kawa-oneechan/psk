@@ -72,6 +72,7 @@ VillagerInstanceP Villager::Instantiate()
 	{
 		auto newShared = std::make_shared<VillagerInstance>(this);
 		_instance = std::weak_ptr<VillagerInstance>(newShared);
+		return _instance.lock();
 	}
 	return _instance.lock();
 }
@@ -204,7 +205,7 @@ VillagerInstance::VillagerInstance(const Villager* origin)
 	if (!Icon)
 		Icon = new Texture(fmt::format("{}/icon.png", Path));
 
-	memory = std::make_shared<VillagerMemory>();
+	//Memory stuff
 	try
 	{
 		auto json = VFS::ReadSaveJSON(fmt::format("villagers/{}.json", ID));
@@ -216,6 +217,29 @@ VillagerInstance::VillagerInstance(const Villager* origin)
 	}
 
 	PickClothing();
+}
+
+VillagerInstance::~VillagerInstance()
+{
+	if (Icon)
+	{
+		delete Icon;
+		Icon = nullptr;
+	}
+	for (int i = 0; i < Textures.size(); i++)
+	{
+		Textures[i].reset();
+	}
+	_model = nullptr;
+	animator = nullptr;
+
+	DeleteAllThings();
+
+
+
+	jsonValue json = json5pp::object({});
+	Serialize(json.as_object());
+	VFS::WriteSaveJSON(fmt::format("villagers/{}.json", ID), json);
 }
 
 void VillagerInstance::LoadModel()
@@ -342,39 +366,29 @@ void VillagerInstance::ReloadTextures()
 
 std::string VillagerInstance::Catchphrase() const
 {
-	if (memory && !memory->_customCatchphrase.empty())
-		return memory->_customCatchphrase;
+	if (!_customCatchphrase.empty())
+		return _customCatchphrase;
 	return Text::Get(RefCatchphrase);
 }
 
 std::string VillagerInstance::Catchphrase(const std::string& newPhrase)
 {
-	if (!memory)
-	{
-		conprint(2, "Tried to set catchphrase for unmanifested villager {}.", EnName);
-		return "burp";
-	}
-	const auto oldPhrase = std::string(memory->_customCatchphrase);
-	memory->_customCatchphrase = newPhrase;
+	const auto oldPhrase = std::string(_customCatchphrase);
+	_customCatchphrase = newPhrase;
 	return oldPhrase;
 }
 
 std::string VillagerInstance::Nickname() const
 {
-	if (memory && !memory->_customNickname.empty())
-		return memory->_customNickname;
+	if (!_customNickname.empty())
+		return _customNickname;
 	return thePlayer.Name;
 }
 
 std::string VillagerInstance::Nickname(const std::string& newNickname)
 {
-	if (!memory)
-	{
-		conprint(2, "Tried to set nickanme for unmanifested villager {}.", EnName);
-		return "Bob";
-	}
-	const auto oldNickname = std::string(memory->_customNickname);
-	memory->_customNickname = newNickname;
+	const auto oldNickname = std::string(_customNickname);
+	_customNickname = newNickname;
 	return oldNickname;
 }
 
@@ -505,40 +519,6 @@ void VillagerInstance::DeleteAllThings()
 	}
 }
 
-//Should probably become a Destructor.
-void VillagerInstance::Depart()
-{
-	if (Icon)
-	{
-		delete Icon;
-		Icon = nullptr;
-	}
-	for (int i = 0; i < Textures.size(); i++)
-	{
-		Textures[i].reset();
-		/*
-		if (Textures[i] != nullptr)
-		{
-			if (Textures[i]->height >= 0)
-				delete Textures[i];
-			Textures[i] = nullptr;
-		}
-		*/
-	}
-	_model = nullptr;
-	animator = nullptr;
-
-	DeleteAllThings();
-
-
-
-	jsonValue json = json5pp::object({});
-	Serialize(json.as_object());
-	VFS::WriteSaveJSON(fmt::format("villagers/{}.json", ID), json);
-
-	memory.reset();
-}
-
 int VillagerInstance::PickSNPCOutfit(sol::object a)
 {
 	if (!_isSpecial)
@@ -587,23 +567,18 @@ int VillagerInstance::PickSNPCOutfit(sol::object a)
 
 void VillagerInstance::PickClothing()
 {
-	if (!memory)
-	{
-		conprint(2, "Tried to pick clothes for unmanifested villager {}. Choosing default {}.", EnName, defaultClothingID);
-	}
-
 	DeleteAllThings();
 
-	if (memory && memory->Clothing.size() > 0 && Random::GetFloat() > 25)
+	if (_clothes.size() > 0 && Random::GetFloat() > 25)
 	{
-		if (memory->Clothing.size() == 1)
+		if (_clothes.size() == 1)
 		{
-			_clothesItems[0] = memory->Clothing[0];
+			_clothesItems[0] = _clothes[0];
 			_clothesItems[0]->Temporary = false; //just to be sure.
 		}
 		else
 		{
-			for (const auto& i : memory->Clothing)
+			for (const auto& i : _clothes)
 			{
 				if (Random::GetFloat() > 25)
 				{
@@ -629,17 +604,11 @@ void VillagerInstance::PickClothing()
 
 bool VillagerInstance::GiveItem(InventoryItemP item)
 {
-	if (!memory)
-	{
-		conprint(2, "Tried to give item to unmanifested villager {}.", EnName);
-		return false;
-	}
-
-	auto target = &memory->Items;
+	auto target = &_items;
 	auto max = _maxFurnitureItems;
 	if (item->IsClothing())
 	{
-		target = &memory->Clothing;
+		target = &_clothes;
 		max = _maxClothes;
 	}
 	if (target->size() == max)
@@ -650,22 +619,16 @@ bool VillagerInstance::GiveItem(InventoryItemP item)
 
 void VillagerInstance::Serialize(jsonObject& target)
 {
-	if (!memory)
-	{
-		conprint(2, "Tried to serialize unmanifested villager {}.", EnName);
-		return;
-	}
-
 	target["id"] = ID;
-	target["catchphrase"] = memory->_customCatchphrase;
+	target["catchphrase"] = _customCatchphrase;
 	auto myItems = json5pp::array({});
-	for (const auto& i : memory->Items)
+	for (const auto& i : _items)
 	{
 		myItems.as_array().push_back(i->FullID());
 	}
 	target["items"] = std::move(myItems);
 	auto clothes = json5pp::array({});
-	for (const auto& i : memory->Clothing)
+	for (const auto& i : _clothes)
 	{
 		clothes.as_array().push_back(i->FullID());
 	}
@@ -677,24 +640,18 @@ void VillagerInstance::Deserialize(jsonObject& source)
 	//ID is used to determine *which* Villager to deserialize *to*.
 	//Still, we might do a sanity check?
 
-	if (!memory)
-	{
-		conprint(2, "Tried to deserialize unmanifested villager {}.", EnName);
-		return;
-	}
-
-	memory->_customCatchphrase = source["catchphrase"].as_string();
+	_customCatchphrase = source["catchphrase"].as_string();
 	auto myItems = source["items"].as_array();
-	memory->Items.clear();
+	_items.clear();
 	for (const auto& i : myItems)
 	{
-		memory->Items.push_back(std::make_shared<InventoryItem>(i.as_string()));
+		_items.push_back(std::make_shared<InventoryItem>(i.as_string()));
 	}
 	auto clothes = source["clothing"].as_array();
-	memory->Clothing.clear();
+	_clothes.clear();
 	for (const auto& i : clothes)
 	{
-		memory->Clothing.push_back(std::make_shared<InventoryItem>(i.as_string()));
+		_clothes.push_back(std::make_shared<InventoryItem>(i.as_string()));
 	}
 }
 
