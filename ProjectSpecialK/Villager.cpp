@@ -18,14 +18,64 @@ namespace Scripting { extern sol::state* Sol; }
 
 static SpeciesP specialDummy;
 
+Villager::Villager(jsonObject& value, const std::string& filename) : NameableThing(value, filename)
+{
+	_isSpecial = value["isSpecial"].is_boolean() ? value["isSpecial"].as_boolean() : false;
+
+	if (!_isSpecial)
+	{
+		auto sp = value["species"];
+		_species = Database::FindEx<::Species>(sp, species);
+		if (!_species)
+			throw std::runtime_error(fmt::format("Unknown species {} while loading {}.", sp.stringify5(), ID));
+	}
+
+	if (_isSpecial)
+		personality = nullptr;
+	else
+	{
+		personality = Database::FindEx<::Personality>(value["personality"], personalities);
+		if (!personality)
+			throw std::runtime_error(fmt::format("Unknown personality {} while loading {}.", value["personality"].stringify5(), ID));
+	}
+}
+
 //TODO: special characters need support for more than just tops and accessories.
 //IDEA: use a generic Clothing array instead of a single model.
 //Lets do that yeah.
 
-Villager::Villager(jsonObject& value, const std::string& filename) : NameableThing(value, filename)
+VillagerInstance::VillagerInstance(VillagerP origin)
 {
-	_customModel = value["customModel"].is_boolean() ? value["customModel"].as_boolean() : false;
+	ID = origin->ID;
+	RefName = origin->RefName;
+	EnName = origin->EnName;
+	Path = origin->Path;
+	File = origin->File;
+	Hash = origin->Hash;
+
+	auto doc = VFS::ReadJSON(fmt::format("{}/{}", Path, File));
+	auto value = doc.as_object();
+
 	_isSpecial = value["isSpecial"].is_boolean() ? value["isSpecial"].as_boolean() : false;
+
+	if (!_isSpecial)
+	{
+		auto sp = value["species"];
+		_species = Database::FindEx<::Species>(sp, species);
+		if (!_species)
+			throw std::runtime_error(fmt::format("Unknown species {} while loading {}.", sp.stringify5(), ID));
+	}
+
+	if (_isSpecial)
+		personality = nullptr;
+	else
+	{
+		personality = Database::FindEx<::Personality>(value["personality"], personalities);
+		if (!personality)
+			throw std::runtime_error(fmt::format("Unknown personality {} while loading {}.", value["personality"].stringify5(), ID));
+	}
+
+	_customModel = value["customModel"].is_boolean() ? value["customModel"].as_boolean() : false;
 	_customMuzzle = value["hasMuzzle"].is_boolean() ? value["hasMuzzle"].as_boolean() : false;
 	_accessoryFixed = value["accessoryFixed"].is_boolean() ? value["accessoryFixed"].as_boolean() : false;
 
@@ -38,13 +88,6 @@ Villager::Villager(jsonObject& value, const std::string& filename) : NameableThi
 	Textures.fill(nullptr);
 	ClothingTextures.fill(nullptr);
 
-	if (!_isSpecial)
-	{
-		auto sp = value["species"];
-		_species = Database::FindEx<::Species>(sp, species);
-		if (!_species)
-			throw std::runtime_error(fmt::format("Unknown species {} while loading {}.", sp.stringify5(), ID));
-	}
 	_model = nullptr;
 
 	//Normally, special villagers have no catchphrase but we'll allow it as an option.
@@ -82,15 +125,7 @@ Villager::Villager(jsonObject& value, const std::string& filename) : NameableThi
 			throw std::runtime_error(fmt::format("Not a well-formed color value {} while loading {}.", nametag[i].stringify5(), ID));
 	}
 
-	if (_isSpecial)
-		personality = nullptr;
-	else
-	{
-		personality = Database::FindEx<::Personality>(value["personality"], personalities);
-		if (!personality)
-			throw std::runtime_error(fmt::format("Unknown personality {} while loading {}.", value["personality"].stringify5(), ID));
-	}
-	personalitySubtype = _isSpecial ? 0 : value["personalitySubtype"].as_integer();
+	personalitySubtype = GetJSONVal(value["personalitySubtype"], 0);
 
 	{
 		hobby = Database::Find<::Hobby>(value["hobby"].as_string(), hobbies);
@@ -105,9 +140,22 @@ Villager::Villager(jsonObject& value, const std::string& filename) : NameableThi
 	if (value["photo"].is_string()) photoID = value["photo"].as_string();
 	if (value["poster"].is_string()) portraitID = value["poster"].as_string();
 
-	//Everything after this point is only for regular villagers.
 	if (_isSpecial)
+	{
+		//TODO: see about using the new Scriptable interface for this.
+		auto script = VFS::ReadString(fmt::format("{}/spawn.lua", Path));
+		conprint(4, "SNPC spawn script: {}", script);
+		if (!script.empty())
+		{
+			(*Scripting::Sol)["currentVillager"] = this;
+			Scripting::Sol->do_string(script);
+		}
+		else
+			PickSNPCOutfit(0);
 		return;
+	}
+
+	//Everything after this point is only for regular villagers.
 
 	auto clothing = value["clothing"].as_object();
 	defaultClothingID = clothing["default"].as_string();
@@ -116,6 +164,24 @@ Villager::Villager(jsonObject& value, const std::string& filename) : NameableThi
 
 	face = 0;
 	mouth = 0;
+
+
+	//originally from Villager::Manifest
+	if (!Icon)
+		Icon = new Texture(fmt::format("{}/icon.png", Path));
+
+	memory = std::make_shared<VillagerMemory>();
+	try
+	{
+		auto json = VFS::ReadSaveJSON(fmt::format("villagers/{}.json", ID));
+		Deserialize(json.as_object());
+	}
+	catch (std::runtime_error&)
+	{
+		conprint(1, "Couldn't load memories and such for {}.", ID);
+	}
+
+	PickClothing();
 }
 
 Species* Villager::Species()
@@ -144,7 +210,7 @@ std::string Villager::SpeciesName()
 	return Text::Get(ref);
 }
 
-void Villager::LoadModel()
+void VillagerInstance::LoadModel()
 {
 	if (!_model)
 	{
@@ -239,7 +305,7 @@ void Villager::LoadModel()
 	animator->APose();
 }
 
-ModelP Villager::Model()
+ModelP VillagerInstance::Model()
 {
 	if (!_model)
 		LoadModel();
@@ -247,7 +313,7 @@ ModelP Villager::Model()
 }
 
 #ifdef DEBUG
-void Villager::ReloadTextures()
+void VillagerInstance::ReloadTextures()
 {
 	for (int i = 0; i < Textures.size(); i++)
 	{
@@ -266,19 +332,14 @@ void Villager::ReloadTextures()
 }
 #endif
 
-std::string Villager::Birthday() const
-{
-	return Text::DateMD(_birthday[1], _birthday[0]);
-}
-
-std::string Villager::Catchphrase() const
+std::string VillagerInstance::Catchphrase() const
 {
 	if (memory && !memory->_customCatchphrase.empty())
 		return memory->_customCatchphrase;
 	return Text::Get(RefCatchphrase);
 }
 
-std::string Villager::Catchphrase(const std::string& newPhrase)
+std::string VillagerInstance::Catchphrase(const std::string& newPhrase)
 {
 	if (!memory)
 	{
@@ -290,14 +351,14 @@ std::string Villager::Catchphrase(const std::string& newPhrase)
 	return oldPhrase;
 }
 
-std::string Villager::Nickname() const
+std::string VillagerInstance::Nickname() const
 {
 	if (memory && !memory->_customNickname.empty())
 		return memory->_customNickname;
 	return thePlayer.Name;
 }
 
-std::string Villager::Nickname(const std::string& newNickname)
+std::string VillagerInstance::Nickname(const std::string& newNickname)
 {
 	if (!memory)
 	{
@@ -309,7 +370,7 @@ std::string Villager::Nickname(const std::string& newNickname)
 	return oldNickname;
 }
 
-void Villager::Draw(float dt)
+void VillagerInstance::Draw(float dt)
 {
 	const auto cullMargin = 192;
 
@@ -384,7 +445,7 @@ void Villager::Draw(float dt)
 	MeshBucket::Flush();
 }
 
-bool Villager::Tick(float)
+bool VillagerInstance::Tick(float)
 {
 	if (!_model)
 		LoadModel();
@@ -427,26 +488,7 @@ bool Villager::Tick(float)
 	return true;
 }
 
-void Villager::Manifest()
-{
-	if (!Icon)
-		Icon = new Texture(fmt::format("{}/icon.png", Path));
-
-	memory = std::make_shared<VillagerMemory>();
-	try
-	{
-		auto json = VFS::ReadSaveJSON(fmt::format("villagers/{}.json", ID));
-		Deserialize(json.as_object());
-	}
-	catch (std::runtime_error&)
-	{
-		conprint(1, "Couldn't load memories and such for {}.", ID);
-	}
-
-	PickClothing();
-}
-
-void Villager::DeleteAllThings()
+void VillagerInstance::DeleteAllThings()
 {
 	for (int i = 0; i < LastRegularClothingSlot; i++)
 	{
@@ -455,7 +497,8 @@ void Villager::DeleteAllThings()
 	}
 }
 
-void Villager::Depart()
+//Can probably become a Destructor.
+void VillagerInstance::Depart()
 {
 	if (Icon)
 	{
@@ -488,7 +531,7 @@ void Villager::Depart()
 	memory.reset();
 }
 
-int Villager::PickSNPCOutfit(sol::object a)
+int VillagerInstance::PickSNPCOutfit(sol::object a)
 {
 	if (!_isSpecial)
 		return 0; //Not special
@@ -534,7 +577,7 @@ int Villager::PickSNPCOutfit(sol::object a)
 	return 1; //No outfits
 }
 
-void Villager::PickClothing()
+void VillagerInstance::PickClothing()
 {
 	if (!memory)
 	{
@@ -542,20 +585,6 @@ void Villager::PickClothing()
 	}
 
 	DeleteAllThings();
-
-	if (_isSpecial)
-	{
-		//TODO: see about using the new Scriptable interface for this.
-		auto script = VFS::ReadString(fmt::format("{}/spawn.lua", Path));
-		if (!script.empty())
-		{
-			(*Scripting::Sol)["currentVillager"] = Database::Find(Hash, villagers);
-			Scripting::Sol->do_string(script);
-		}
-		else
-			PickSNPCOutfit(0);
-		return;
-	}
 
 	if (memory && memory->Clothing.size() > 0 && Random::GetFloat() > 25)
 	{
@@ -590,7 +619,7 @@ void Villager::PickClothing()
 	}
 }
 
-bool Villager::GiveItem(InventoryItemP item)
+bool VillagerInstance::GiveItem(InventoryItemP item)
 {
 	if (!memory)
 	{
@@ -611,7 +640,7 @@ bool Villager::GiveItem(InventoryItemP item)
 	return true;
 }
 
-void Villager::Serialize(jsonObject& target)
+void VillagerInstance::Serialize(jsonObject& target)
 {
 	if (!memory)
 	{
@@ -635,7 +664,7 @@ void Villager::Serialize(jsonObject& target)
 	target["clothing"] = std::move(clothes);
 }
 
-void Villager::Deserialize(jsonObject& source)
+void VillagerInstance::Deserialize(jsonObject& source)
 {
 	//ID is used to determine *which* Villager to deserialize *to*.
 	//Still, we might do a sanity check?
@@ -661,7 +690,7 @@ void Villager::Deserialize(jsonObject& source)
 	}
 }
 
-void Villager::TestScript()
+void VillagerInstance::TestScript()
 {
 	/*
 	Sol.do_string(R"SOL(
@@ -697,22 +726,3 @@ void Villager::TestScript()
 	MyMutex = false;
 	root.GetChild<DialogueBox>()->Mutex = &MyMutex;
 }
-
-/*
-//TODO: split this into its own files
-ScriptRunner::ScriptRunner(const std::string& entryPoint, const std::string& script, bool* mutex)
-{
-	Mutex = mutex;
-	Scripting::Sol.do_string(script);
-	currentCoro = std::make_shared<sol::coroutine>(Scripting::Sol[entryPoint]);
-}
-ScriptRunner::~ScriptRunner()
-{
-	currentCoro.reset();
-	root.GetChild<DialogueBox>()->Mutex = nullptr;
-}
-void ScriptRunner::Call()
-{
-	currentCoro->call();
-}
-*/

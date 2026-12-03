@@ -34,6 +34,7 @@ public:
 	glm::vec4 HairColor{ 0.022f, 0.022f, 0.022f, 1.0f };
 	glm::vec4 HairHiliteColor{ 0.06f, 0.06f, 0.06f, 1.0f };
 	
+	Gender Gender{ Gender::BEnby };
 
 	std::array<InventoryItemP, MaxOnHand> OnHand{ nullptr };
 	std::vector<InventoryItemP> Storage;
@@ -43,7 +44,6 @@ public:
 
 	void LoadModel();
 	ModelP Model();
-	std::string Birthday() const;
 	
 	void Draw(float dt) override;
 	bool Tick(float dt) override;

@@ -9,6 +9,37 @@
 #include "Types.h"
 #include "Scriptable.h"
 
+class Villager : public NameableThing
+{
+protected:
+	SpeciesP _species{ nullptr };
+	bool _isSpecial{ false };
+
+public:
+	PersonalityP personality{ nullptr };
+	glm::vec4 NameTag[2]{};
+	Gender Gender{ Gender::BEnby };
+
+	Species* Species();
+	std::string SpeciesName();
+
+	bool IsSpecial() const { return _isSpecial; }
+
+	Villager() = default;
+	explicit Villager(jsonObject& value, const std::string& filename = "");
+
+
+	//kill copies
+	Villager(const Villager&) = delete;
+	Villager& operator = (const Villager&) = delete;
+	//move instead
+	Villager(Villager&&) = default;
+	Villager& operator = (Villager&&) = default;
+
+};
+
+using VillagerP = std::shared_ptr<Villager>;
+
 class VillagerMemory
 {
 public:
@@ -24,33 +55,16 @@ public:
 
 using VillagerMemoryP = std::shared_ptr<VillagerMemory>;
 
-/*
-//TODO: split this into its own files
-class ScriptRunner : public Tickable
-{
-public:
-	std::shared_ptr<sol::coroutine> currentCoro;
-	ScriptRunner(const std::string& entryPoint, const std::string& script, bool* mutex);
-	~ScriptRunner() override;
-	bool Runnable() const { return currentCoro->runnable(); }
-	void Call();
-	sol::call_status Status() { return currentCoro->status(); }
-};
-using ScriptRunnerP = std::shared_ptr<ScriptRunner>;
-*/
-
-class Villager : public NameableThing, public Person, public Scriptable
+class VillagerInstance : public Villager, public Person, public Scriptable
 {
 private:
 	//ModelP _model, _clothingModel, _accessoryModel;
 	ModelP _accessoryModel;
 
-	SpeciesP _species{ nullptr };
 	bool _customModel{ false };
 	bool _customMuzzle{ false };
 	bool _customAccessory{ false };
 	bool _accessoryFixed{ false };
-	bool _isSpecial{ false };
 	bool _hasCapViz{ true };
 
 	enum class AccessoryType
@@ -72,9 +86,7 @@ public:
 #endif
 
 	std::string RefCatchphrase;
-	glm::vec4 NameTag[2]{};
 
-	PersonalityP personality{ nullptr };
 	int personalitySubtype{ 0 };
 	HobbyP hobby{ nullptr };
 
@@ -88,14 +100,11 @@ public:
 	Texture* Icon{ nullptr };
 
 	const bool IsManifest() const { return !(!memory); }
-	Species* Species();
 
-	explicit Villager(jsonObject& value, const std::string& filename = "");
-	std::string SpeciesName();
+	VillagerInstance() = delete;
+	explicit VillagerInstance(VillagerP origin);
 	void LoadModel();
 	ModelP Model();
-	std::string Birthday() const;
-	bool IsSpecial() const { return _isSpecial; }
 	std::string Catchphrase() const;
 	std::string Catchphrase(const std::string& newPhrase);
 	std::string Nickname() const;
@@ -117,11 +126,11 @@ public:
 	void Deserialize(jsonObject& source);
 
 	//kill copies
-	Villager(const Villager&) = delete;
-	Villager& operator = (const Villager&) = delete;
+	VillagerInstance(const VillagerInstance&) = delete;
+	VillagerInstance& operator = (const VillagerInstance&) = delete;
 	//move instead
-	Villager(Villager&&) = default;
-	Villager& operator = (Villager&&) = default;
+	VillagerInstance(VillagerInstance&&) = default;
+	VillagerInstance& operator = (VillagerInstance&&) = default;
 
 	InventoryItem* Clothing() { return _clothesItems[0].get(); };
 
@@ -131,4 +140,4 @@ public:
 	void TestScript();
 };
 
-using VillagerP = std::shared_ptr<Villager>;
+using VillagerInstanceP = std::shared_ptr<VillagerInstance>;

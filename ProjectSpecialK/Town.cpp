@@ -211,7 +211,9 @@ void Town::Load()
 
 	People.push_back(&thePlayer);
 	for (auto& v : Villagers)
-		People.push_back(v.get());
+	{
+		People.push_back(new VillagerInstance(v));
+	}
 }
 
 void Town::Save()

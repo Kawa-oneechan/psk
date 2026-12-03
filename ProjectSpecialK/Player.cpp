@@ -75,11 +75,6 @@ ModelP Player::Model()
 	return _model;
 }
 
-std::string Player::Birthday() const
-{
-	return Text::DateMD(_birthday[1], _birthday[0]);
-}
-
 int Player::findItemSlot(InventoryItemP target) const
 {
 	if (!target)

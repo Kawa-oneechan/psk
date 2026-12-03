@@ -34,13 +34,15 @@ extern int articlePlease;
 
 void TestVillagerGetting()
 {
-	auto farrah = Database::Find<Villager>("psk:cat00", villagers);
+	auto farrahBase = Database::Find<Villager>("psk:cat00", villagers);
 	//farrah = Database::Find<Villager>(0xEF4A26F4, &villagers);
-	if (!farrah)
+	if (!farrahBase)
 	{
-		conprint(2, "Could not load Farrah. Check the logs.");
+		conprint(2, "Could not find Farrah. Check the logs.");
 		return;
 	}
+
+	auto farrah = new VillagerInstance(farrahBase);
 
 	farrah->defaultClothingID = "acnh:fronttietee/red";
 
@@ -48,13 +50,15 @@ void TestVillagerGetting()
 	articlePlease = 0;
 	conprint(0, "Default clothing: {}", farrah->defaultClothingID);
 	conprint(0, "Portrait: {}", farrah->portraitID);
-	conprint(0, "Manifesting...");
-	farrah->Manifest();
+	//conprint(0, "Manifesting...");
+	//farrah->Manifest();
 	conprint(0, "Current clothing: {}", farrah->Clothing()->FullName());
-	farrah->Depart();
+	//farrah->Depart();
 
 	//Deliberately fail. Should pick the default clothes.
 	farrah->PickClothing();
+
+	delete farrah;
 }
 
 void TestInventorySystems()

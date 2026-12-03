@@ -28,7 +28,7 @@ private:
 	glm::vec4 nametagColor[2];
 	float nametagWidth{ 0 };
 	std::string name;
-	VillagerP speaker{ nullptr };
+	VillagerInstanceP speaker{ nullptr };
 	int font{ 0 };
 	int bubbleNum{ 0 };
 	float tween{ 0 };
@@ -79,11 +79,11 @@ public:
 	void Text(const std::string& text);
 	void Text(const std::string& text, int style, const std::string& speaker, const glm::vec4& tagBack, const glm::vec4& tagInk);
 	void Text(const std::string& text, int style);
-	void Text(const std::string& text, VillagerP speaker);
+	void Text(const std::string& text, VillagerInstanceP speaker);
 	void Style(int style);
 	void Draw(float dt) override;
 	bool Tick(float dt) override;
 
-	VillagerP Speaker() { return speaker; }
+	VillagerInstanceP Speaker() { return speaker; }
 };
 

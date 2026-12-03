@@ -131,3 +131,8 @@ void Person::Draw(float)
 		c->Draw();
 	}
 }
+
+std::string Person::Birthday() const
+{
+	return Text::DateMD(_birthday[1], _birthday[0]);
+}

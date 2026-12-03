@@ -263,7 +263,7 @@ void DialogueBox::Text(const std::string& text, int style)
 	Text(text);
 }
 
-void DialogueBox::Text(const std::string& text, VillagerP speaker)
+void DialogueBox::Text(const std::string& text, VillagerInstanceP speaker)
 {
 	Style(0);
 	this->speaker = speaker;

@@ -160,13 +160,13 @@ void Game::Start()
 	auto town = root.GetChild<Town>();
 	if (town->Villagers.size() == 0)
 	{
-		town->Villagers.push_back(Database::Find<Villager>("ac:cat01", villagers));
+		town->Villagers.push_back(std::make_shared<VillagerInstance>(Database::Find<Villager>("ac:cat01", villagers)));
 	}
 	{
 		int i = 0;
-		for (auto& vgr : town->Villagers)
+		for (auto& vgr: town->People)
 		{
-			vgr->Manifest();
+			//vgr->Manifest();			
 			vgr->Position = glm::vec3(30, 0, 30 + (i++ * 10));
 		}
 	}

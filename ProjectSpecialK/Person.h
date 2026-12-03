@@ -18,7 +18,7 @@ enum class ClothingSlot
 	TopFace = ClothingSlot::Glasses,
 	BottomFace = ClothingSlot::Mask,
 };
-#define NumClothesSlots (int)ClothingSlot::Socks
+#define NumClothesSlots ((int)ClothingSlot::Socks + 1)
 #define LastRegularClothingSlot (int)ClothingSlot::Shoes
 
 class Person
@@ -38,7 +38,7 @@ public:
 	float Facing{ 0 };
 	int face{ 0 }, mouth{ 0 };
 
-	Gender Gender{ Gender::BEnby };
+	std::string Birthday() const;
 
 	void Turn(float facing, float dt);
 	bool Move(float facing, float dt);

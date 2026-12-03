@@ -201,12 +201,12 @@ static void DoVillager()
 				const bool selected = (villagers[i] == debugVillager);
 				const bool here = std::find(townVillagers.begin(), townVillagers.end(), villagers[i]) != std::end(townVillagers);
 
-				ImGui::PushStyleColor(ImGuiCol_Text, here ? ImVec4(1.0f, 1.0f, 0.0f, 1.0f) : villagers[i]->IsManifest() ? ImVec4(0.0f, 1.0f, 1.0f, 1.0f) : ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
+				//ImGui::PushStyleColor(ImGuiCol_Text, here ? ImVec4(1.0f, 1.0f, 0.0f, 1.0f) : villagers[i]->IsManifest() ? ImVec4(0.0f, 1.0f, 1.0f, 1.0f) : ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
 				if (ImGui::Selectable(villagers[i]->Name().c_str(), selected))
 				{
 					debugVillager = villagers[i];
 				}
-				ImGui::PopStyleColor(1);
+				//ImGui::PopStyleColor(1);
 			}
 		}
 		ImGui::EndChild();
@@ -218,6 +218,7 @@ static void DoVillager()
 			ImGui::Text(debugVillager->Name().c_str());
 			ImGui::Separator();
 
+			/*
 			const bool here = std::find(townVillagers.begin(), townVillagers.end(), debugVillager) != std::end(townVillagers);
 
 			if (debugVillager->Icon)
@@ -226,7 +227,9 @@ static void DoVillager()
 				ImGui::Image(debugVillager->Icon->ID, ImVec2(128, 128), ImVec2(0, 1), ImVec2(1, 0));
 				ImGui::SameLine();
 			}
+			*/
 
+			/*
 			if (!debugVillager->IsManifest() && ImGui::Button("Manifest"))
 				debugVillager->Manifest();
 			else if (debugVillager->IsManifest() && ImGui::Button("Depart"))
@@ -276,6 +279,7 @@ static void DoVillager()
 
 			if (!debugVillager->IsManifest())
 				ImGui::EndDisabled();
+			*/
 		}
 		ImGui::EndChild();
 	}
@@ -474,7 +478,7 @@ static void DoDialogue()
 		ImGui::Checkbox("Use currently selected villager", &useVillager);
 		if (ImGui::Button("Show"))
 		{
-			root.GetChild<DialogueBox>()->Text(test, useVillager ? debugVillager : nullptr);
+			//root.GetChild<DialogueBox>()->Text(test, useVillager ? debugVillager : nullptr);
 		}
 	}
 	ImGui::End();

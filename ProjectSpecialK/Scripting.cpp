@@ -87,11 +87,8 @@ namespace Scripting
 		(*Sol).new_usertype<Villager>(
 			"__Villager",
 			"Name", sol::property(&Villager::Name),
-			"Species", &Villager::Species,
-			"Test", &Villager::TestScript
+			"Species", &Villager::Species
 		);
-		(*Sol)["__Villager"]["PickSpecialOutfit"] = &Villager::PickSNPCOutfit;
-
 		(*Sol)["getVillager"] = [](sol::variadic_args va)
 		{
 			if (va.size() == 1)
@@ -108,6 +105,31 @@ namespace Scripting
 			conprint(1, "getVillager needs one argument, a hash or an ID.");
 			return (VillagerP)nullptr;
 		};
+		
+		(*Sol).new_usertype<VillagerInstance>(
+			"__VillagerInstance",
+			"Name", sol::property(&VillagerInstance::Name),
+			"Species", &VillagerInstance::Species,
+			"Test", &VillagerInstance::TestScript
+			);
+		(*Sol)["__VillagerInstance"]["PickSpecialOutfit"] = &VillagerInstance::PickSNPCOutfit;
+		(*Sol)["getVillagerInstance"] = [](sol::variadic_args va)
+		{
+			if (va.size() == 1)
+			{
+				VillagerP ret = nullptr;
+				if (va[0].is<int>())
+					ret = Database::Find(va[0].as<int>(), villagers);
+				else if (va[0].is<std::string>())
+					ret = Database::Find(va[0].as<std::string>(), villagers);
+				if (!ret)
+					conprint(1, "getVillagerInstance: could not find villager {}", va[0].as<std::string>());
+				return std::make_shared<VillagerInstance>(ret);
+			}
+			conprint(1, "getVillagerInstance needs one argument, a hash or an ID.");
+			return (VillagerInstanceP)nullptr;
+		};
+		
 		(*Sol)["getItem"] = [](sol::variadic_args va)
 		{
 			if (va.size() == 1)
