@@ -42,7 +42,7 @@ void TestVillagerGetting()
 		return;
 	}
 
-	auto farrah = new VillagerInstance(farrahBase);
+	auto farrah = farrahBase->Instantiate();
 
 	farrah->defaultClothingID = "acnh:fronttietee/red";
 
@@ -57,8 +57,6 @@ void TestVillagerGetting()
 
 	//Deliberately fail. Should pick the default clothes.
 	farrah->PickClothing();
-
-	delete farrah;
 }
 
 void TestInventorySystems()

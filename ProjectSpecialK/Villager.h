@@ -11,6 +11,9 @@
 
 class Villager : public NameableThing
 {
+private:
+	std::weak_ptr<class VillagerInstance> _instance;
+
 protected:
 	SpeciesP _species{ nullptr };
 	bool _isSpecial{ false };
@@ -27,7 +30,8 @@ public:
 
 	Villager() = default;
 	explicit Villager(jsonObject& value, const std::string& filename = "");
-
+	virtual std::shared_ptr<class VillagerInstance> Instantiate();
+	bool IsInstantiated() const { return !_instance.expired(); }
 
 	//kill copies
 	Villager(const Villager&) = delete;
@@ -80,6 +84,8 @@ private:
 
 	void DeleteAllThings();
 
+	using Villager::Instantiate;
+
 public:
 #ifdef DEBUG
 	void ReloadTextures();
@@ -102,7 +108,7 @@ public:
 	const bool IsManifest() const { return !(!memory); }
 
 	VillagerInstance() = delete;
-	explicit VillagerInstance(VillagerP origin);
+	explicit VillagerInstance(const Villager* origin);
 	void LoadModel();
 	ModelP Model();
 	std::string Catchphrase() const;
@@ -113,7 +119,6 @@ public:
 	void Draw(float dt) override;
 	bool Tick(float dt) override;
 
-	void Manifest();
 	void Depart();
 
 	int PickSNPCOutfit(sol::object a);

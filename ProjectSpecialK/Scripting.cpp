@@ -124,7 +124,7 @@ namespace Scripting
 					ret = Database::Find(va[0].as<std::string>(), villagers);
 				if (!ret)
 					conprint(1, "getVillagerInstance: could not find villager {}", va[0].as<std::string>());
-				return std::make_shared<VillagerInstance>(ret);
+				return ret->Instantiate();
 			}
 			conprint(1, "getVillagerInstance needs one argument, a hash or an ID.");
 			return (VillagerInstanceP)nullptr;

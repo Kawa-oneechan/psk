@@ -212,7 +212,7 @@ void Town::Load()
 	People.push_back(&thePlayer);
 	for (auto& v : Villagers)
 	{
-		People.push_back(new VillagerInstance(v));
+		People.push_back(new VillagerInstance(v.get()));
 	}
 }
 

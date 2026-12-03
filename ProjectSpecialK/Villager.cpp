@@ -40,11 +40,45 @@ Villager::Villager(jsonObject& value, const std::string& filename) : NameableThi
 	}
 }
 
-//TODO: special characters need support for more than just tops and accessories.
-//IDEA: use a generic Clothing array instead of a single model.
-//Lets do that yeah.
+std::string Villager::SpeciesName()
+{
+	if (!_species)
+		return "<special>";
+	auto ref = fmt::format("name:{}:{}", _species->ID,
+		(Gender == Gender::Girl || Gender == Gender::GEnby) ?
+		'f' : 'm');
+	return Text::Get(ref);
+}
 
-VillagerInstance::VillagerInstance(VillagerP origin)
+Species* Villager::Species()
+{
+	if (!_species)
+	{
+		if (!specialDummy)
+		{
+			jsonObject temp;
+			temp["id"] = "__special__";
+			temp["name"] = "<special>";
+			specialDummy = std::make_shared<::Species>(temp, "");
+		}
+		return specialDummy.get();
+	}
+	return _species.get();
+};
+
+VillagerInstanceP Villager::Instantiate()
+{
+	if (_instance.expired())
+	{
+		auto newShared = std::make_shared<VillagerInstance>(this);
+		_instance = std::weak_ptr<VillagerInstance>(newShared);
+	}
+	return _instance.lock();
+}
+
+
+
+VillagerInstance::VillagerInstance(const Villager* origin)
 {
 	ID = origin->ID;
 	RefName = origin->RefName;
@@ -182,32 +216,6 @@ VillagerInstance::VillagerInstance(VillagerP origin)
 	}
 
 	PickClothing();
-}
-
-Species* Villager::Species()
-{
-	if (!_species)
-	{
-		if (!specialDummy)
-		{
-			jsonObject temp;
-			temp["id"] = "__special__";
-			temp["name"] = "<special>";
-			specialDummy = std::make_shared<::Species>(temp, "");
-		}
-		return specialDummy.get();
-	}
-	return _species.get();
-};
-
-std::string Villager::SpeciesName()
-{
-	if (!_species)
-		return "<special>";
-	auto ref = fmt::format("name:{}:{}", _species->ID,
-		(Gender == Gender::Girl || Gender == Gender::GEnby) ?
-		'f' : 'm');
-	return Text::Get(ref);
 }
 
 void VillagerInstance::LoadModel()
@@ -497,7 +505,7 @@ void VillagerInstance::DeleteAllThings()
 	}
 }
 
-//Can probably become a Destructor.
+//Should probably become a Destructor.
 void VillagerInstance::Depart()
 {
 	if (Icon)
